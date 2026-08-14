@@ -14,20 +14,15 @@ No theme is shipped here, no docs either.
 ## What's changed ?
 For a quick overview in a real-world usage, see https://github.com/EDM115/website/blob/master/app/components/ui/Odometer.vue
 
+### Breaking changes
+- Renamed from `TmOdometer` to `LightOdometer`
 - Removal of all built artifacts, themes, demo, screenshots and CoffeeScript code
 - Switch from Rollup to tsdown (Rolldown)
-- Added linting and formatting (OxLint + ESLint Stylistic)
-- Keep only the ESM build and switch to a default export
-- Better TS config and stricter types (no more `any` nor `as`)
-- Target ES2023 instead of ES2015
 - Remove compatibility layers (Internet Explorer, jQuery)
-- Stabilize and simplify the interfaces
-- Use overall more optimized methods
-- Renamed from `TmOdometer` to `LightOdometer`
-- No more const functions
-- SSR friendly (you can import it top-level without blowing up) and use safe fallbacks fror browser-land functions
-- Multiple performance improvements
-- `value` is now stripped from spaces
+- Keep only the ESM build and switch to a default export
+
+### New features
+- SSR friendly (you can import it top-level without blowing up) and use safe fallbacks for browser-land functions
 - Each instance can now have an `id`
 - Ability to customize the framerate
   ```ts
@@ -54,7 +49,7 @@ For a quick overview in a real-world usage, see https://github.com/EDM115/websit
   console.log(LightOdometer.getGlobalOptions.selector)
   LightOdometer.setGlobalOptions({ selector: ".my-odometer" })
   ```
-- Add per-instance subscriptable animation start/end events. They give back the instance id, el, instance, value, oldValue, options
+- Add per-instance subscriptable animation start/end events, they give back the instance id, el, instance, value, oldValue, options
   ```ts
   const odo = new LightOdometer({ ... })
   console.log(odo.isAnimating)
@@ -77,7 +72,7 @@ For a quick overview in a real-world usage, see https://github.com/EDM115/websit
   odo.off("odometerstart", onStart)
   odo.off("odometerdone", onDone)
   ```
-- Print the instance in a JSON-friendly string
+- Print the instance as a JSON-friendly string
   ```ts
   const odo = new LightOdometer({ ... })
   console.log(odo.toString())
@@ -105,3 +100,16 @@ For a quick overview in a real-world usage, see https://github.com/EDM115/websit
     "isAnimating": false
   }
   ```
+
+### Improvements
+- `value` is now stripped from spaces
+- Multiple performance improvements
+- Use overall more optimized methods
+- Stabilize and simplify the interfaces
+
+### Other changes
+- No more const functions
+- Better TS config and stricter types (no more `any` nor `as`)
+- Use classes private elements
+- Added linting and formatting (OxLint + ESLint Stylistic)
+- Target ES2023 instead of ES2015

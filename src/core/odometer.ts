@@ -40,7 +40,7 @@ export class LightOdometer {
     ? (window.odometerOptions ?? {})
     : {})
 
-  private _isAnimating: boolean = false
+  #isAnimating: boolean = false
   options: LightOdometerOptions
   el: HTMLElement
   value: number = 0
@@ -55,17 +55,17 @@ export class LightOdometer {
 
   /** Readonly flag indicating whether this instance is currently animating */
   get isAnimating(): Readonly<boolean> {
-    return this._isAnimating
+    return this.#isAnimating
   }
 
   MAX_VALUES!: number
   digits: HTMLElement[] = []
   ribbons: Record<number, HTMLElement> = {}
-  private _rafId?: number
-  private _countRafId?: number
-  private _msPerFrame!: number
-  private _countMsPerFrame!: number
-  private _onTransitionEnd?: (ev: TransitionEvent) => void
+  #rafId?: number
+  #countRafId?: number
+  #msPerFrame!: number
+  #countMsPerFrame!: number
+  #onTransitionEnd?: (ev: TransitionEvent) => void
 
   /**
    * Initializes a new instance of the LightOdometer class.
@@ -92,9 +92,9 @@ export class LightOdometer {
       const frameRate = inst.options.framerate ?? FRAMERATE
       const countFrameRate = inst.options.countFramerate ?? COUNT_FRAMERATE
 
-      inst._msPerFrame = 1000 / frameRate
-      inst._countMsPerFrame = 1000 / countFrameRate
-      inst.MAX_VALUES = (inst.options.duration / inst._msPerFrame / FRAMES_PER_VALUE) | 0
+      inst.#msPerFrame = 1000 / frameRate
+      inst.#countMsPerFrame = 1000 / countFrameRate
+      inst.MAX_VALUES = (inst.options.duration / inst.#msPerFrame / FRAMES_PER_VALUE) | 0
 
       // Refresh format and re-render or update to apply changes
       inst.resetFormat()
@@ -120,9 +120,9 @@ export class LightOdometer {
     const frameRate = this.options.framerate ?? FRAMERATE
     const countFrameRate = this.options.countFramerate ?? COUNT_FRAMERATE
 
-    this._msPerFrame = 1000 / frameRate
-    this._countMsPerFrame = 1000 / countFrameRate
-    this.MAX_VALUES = (this.options.duration / this._msPerFrame / FRAMES_PER_VALUE) | 0
+    this.#msPerFrame = 1000 / frameRate
+    this.#countMsPerFrame = 1000 / countFrameRate
+    this.MAX_VALUES = (this.options.duration / this.#msPerFrame / FRAMES_PER_VALUE) | 0
 
     this.resetFormat()
 
@@ -253,7 +253,7 @@ export class LightOdometer {
     // The event will be triggered once for each ribbon, we only want one render though
     let renderEnqueued = false
 
-    this._onTransitionEnd = () => {
+    this.#onTransitionEnd = () => {
       if (renderEnqueued) {
         return true
       }
@@ -263,7 +263,7 @@ export class LightOdometer {
       setTimeout(() => {
         this.render()
         renderEnqueued = false
-        this._isAnimating = false
+        this.#isAnimating = false
         trigger(this.el, "odometerdone", {
           id: this.options.id,
           el: this.el,
@@ -276,7 +276,7 @@ export class LightOdometer {
       return true
     }
 
-    this.el.addEventListener("transitionend", this._onTransitionEnd, false)
+    this.el.addEventListener("transitionend", this.#onTransitionEnd, false)
   }
 
   /**
@@ -450,7 +450,7 @@ export class LightOdometer {
     }
 
     // mark animating and dispatch start event
-    this._isAnimating = true
+    this.#isAnimating = true
     trigger(this.el, "odometerstart", {
       id: this.options.id,
       el: this.el,
@@ -633,7 +633,7 @@ export class LightOdometer {
       if (now() - start > (this.options.duration || 0)) {
         this.value = newValue
         this.render()
-        this._isAnimating = false
+        this.#isAnimating = false
         trigger(this.el, "odometerdone", {
           id: this.options.id,
           el: this.el,
@@ -647,7 +647,7 @@ export class LightOdometer {
 
       const delta = now() - last
 
-      if (delta > this._countMsPerFrame) {
+      if (delta > this.#countMsPerFrame) {
         last = now()
 
         const fraction = delta / (this.options.duration || 0)
@@ -657,10 +657,10 @@ export class LightOdometer {
         this.render(Math.round(cur))
       }
 
-      this._countRafId = safeRaf(tick)
+      this.#countRafId = safeRaf(tick)
     }
 
-    this._countRafId = safeRaf(tick)
+    this.#countRafId = safeRaf(tick)
   }
 
   /**
@@ -940,9 +940,9 @@ export class LightOdometer {
     const frameRate = this.options.framerate ?? FRAMERATE
     const countFrameRate = this.options.countFramerate ?? COUNT_FRAMERATE
 
-    this._msPerFrame = 1000 / frameRate
-    this._countMsPerFrame = 1000 / countFrameRate
-    this.MAX_VALUES = (this.options.duration / this._msPerFrame / FRAMES_PER_VALUE) | 0
+    this.#msPerFrame = 1000 / frameRate
+    this.#countMsPerFrame = 1000 / countFrameRate
+    this.MAX_VALUES = (this.options.duration / this.#msPerFrame / FRAMES_PER_VALUE) | 0
 
     // Update CSS custom property for duration
     if (isBrowser()) {
@@ -1036,12 +1036,12 @@ export class LightOdometer {
     }
 
     this.stopWatchingMutations()
-    safeCancelRaf(this._rafId)
-    safeCancelRaf(this._countRafId)
+    safeCancelRaf(this.#rafId)
+    safeCancelRaf(this.#countRafId)
 
-    if (this._onTransitionEnd) {
-      this.el.removeEventListener("transitionend", this._onTransitionEnd)
-      this._onTransitionEnd = undefined
+    if (this.#onTransitionEnd) {
+      this.el.removeEventListener("transitionend", this.#onTransitionEnd)
+      this.#onTransitionEnd = undefined
     }
 
     this.transitionEndBound = false

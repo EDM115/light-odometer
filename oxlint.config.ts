@@ -4,7 +4,7 @@ import { oxlint as edm115Lint } from "edm115-lint"
 export default defineConfig({
   "env": {
     browser: true,
-    es2025: true,
+    es2026: true,
   },
   "extends": [edm115Lint],
   "ignorePatterns": [
