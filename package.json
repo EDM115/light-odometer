@@ -12,14 +12,14 @@
   "description": "for personal use only, see EDM115/website",
   "devDependencies": {
     "@stylistic/eslint-plugin": "~5.10.0",
-    "@typescript-eslint/parser": "~8.67.0",
+    "@typescript-eslint/parser": "~8.69.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "edm115-lint": "~0.2.1",
-    "eslint": "~10.8.1",
+    "eslint": "~10.10.0",
     "jiti": "~2.7.0",
-    "oxlint": "~1.78.0",
+    "oxlint": "~1.81.0",
     "oxlint-tsgolint": "~7.0.2001",
-    "tsdown": "~0.22.14",
+    "tsdown": "~0.23.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "unplugin-unused": "~0.6.0"
   },
@@ -54,7 +54,7 @@
   "homepage": "https://github.com/EDM115/light-odometer#readme",
   "license": "MIT",
   "name": "light-odometer",
-  "packageManager": "pnpm@11.21.0",
+  "packageManager": "pnpm@11.26.0",
   "publishConfig": {
     "access": "public"
   },
@@ -71,5 +71,5 @@
     "typecheck": "tsc --noEmit"
   },
   "type": "module",
-  "version": "0.1.3"
+  "version": "0.2.0"
 }

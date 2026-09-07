@@ -97,11 +97,9 @@ function round(val: number, precision?: number): number {
     return Math.round(val)
   }
 
-  val *= Math.pow(10, precision)
-  val += 0.5
-  val = Math.floor(val)
+  const scale = Math.pow(10, precision)
 
-  return (val /= Math.pow(10, precision))
+  return Math.round(val * scale) / scale
 }
 
 /**

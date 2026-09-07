@@ -1,3 +1,4 @@
+/* oxlint-disable no-irregular-whitespace */
 /* Default odometer configuration
 
 The bit within the parenthesis will be repeated, so (,ddd) becomes 123,456,789....

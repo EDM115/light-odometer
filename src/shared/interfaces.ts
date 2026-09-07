@@ -31,6 +31,15 @@ export interface LightOdometerOptions {
   duration?: number;
   framerate?: number;
   countFramerate?: number;
+
+  /** Maximum value elements per sliding digit (2–256, defaults to 32). */
+  maxValues?: number;
+
+  /** Honor the user's reduced-motion preference by default. */
+  respectReducedMotion?: boolean;
+
+  /** Called synchronously after a complete digit structure is attached. */
+  onRender?: (instance: LightOdometer) => void;
   animation?: "count" | "slide";
   formatFunction?: (value: number) => string;
 }

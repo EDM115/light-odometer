@@ -101,6 +101,32 @@ For a quick overview in a real-world usage, see https://github.com/EDM115/websit
   }
   ```
 
+### Animation controls
+`maxValues` caps each slide ribbon at 32 value elements by default (configurable from 2 to 256). `framerate` can lower the sampling density further, it does not throttle CSS animation frames. Digit containers are reused between renders.  
+Timing changes made with `setOptions()` apply to the next animation. Format changes apply immediately, including when the numeric value stays the same. A new `update()` supersedes the previous animation, only the current animation emits `odometerdone`.  
+`respectReducedMotion` defaults to `true`. Reduced motion and a zero duration render the target immediately while preserving the start/done event order. `disconnect()` cancels work, restores wrapped element properties, removes subscriptions registered with `on()` and leaves a static target. Disconnected instances are terminal, create a new instance to reuse the element.  
+Use `onRender` to decorate the complete digit structure synchronously without a mutation observer. The callback runs on the initial render as well as later renders, keep it limited to decorating the DOM.
+```ts
+const odo = new LightOdometer({
+  el,
+  value: 0,
+  maxValues: 32,
+  respectReducedMotion: true,
+  onRender(instance) {
+    // instance.inside contains the complete structure
+    // instance.digits is ordered from the least significant digit
+  },
+})
+```
+`spin(digitCount)` rolls 1–32 digits continuously using 11 value elements per digit. `duration` controls a full revolution with a small speed difference between columns. It keeps the last numeric value unchanged and emits a start event, it has no done event until a later numeric update completes. `isSpinning` distinguishes this mode from a finite animation. Under reduced motion or zero duration, the requested digits remain stationary. A change in the motion preference updates a running spinner automatically.
+```ts
+odo.spin(6)
+odo.update(123456) // Stops spinning and settles on this value
+odo.disconnect() // Also stops an active spinner
+```
+Numeric inputs must be finite and safely representable after scaling to the format precision, formats support up to 15 decimal places. Invalid values, negative durations, and nonpositive framerates throw `RangeError`. Use `spin()` for indefinite motion instead of passing numeric `Infinity`.  
+For an accessible integration, expose a separate formatted text value and mark the decorative wheel `aria-hidden="true"`.
+
 ### Improvements
 - `value` is now stripped from spaces
 - Multiple performance improvements
