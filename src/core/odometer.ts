@@ -1,43 +1,11 @@
-import type {
-  FormatObject,
-  LightOdometerEventName,
-  LightOdometerGlobalOptions,
-  LightOdometerOptions,
-} from "../shared/interfaces"
-
-import {
-  DIGIT_HTML,
-  FORMAT_MARK_HTML,
-} from "../shared/templates"
-
-import {
-  COUNT_FRAMERATE,
-  DIGIT_FORMAT,
-  DURATION,
-  FORMAT_PARSER,
-  FRAMERATE,
-  FRAMES_PER_VALUE,
-} from "../shared/settings"
-
-import {
-  addClass,
-  createFromHTML,
-  initExistingOdometers,
-  initGlobalOptionsDeferred,
-  isBrowser,
-  now,
-  removeClass,
-  round,
-  safeCancelRaf,
-  safeRaf,
-  trigger,
-  truncate,
-} from "../utils/utilities"
+import type { FormatObject, LightOdometerEventName, LightOdometerGlobalOptions, LightOdometerOptions } from "../shared/interfaces"
+import { COUNT_FRAMERATE, DIGIT_FORMAT, DURATION, FORMAT_PARSER, FRAMERATE, FRAMES_PER_VALUE } from "../shared/settings"
+import { DIGIT_HTML, FORMAT_MARK_HTML } from "../shared/templates"
+import { createDigitRolls } from "../utils/rolls"
+import { addClass, createFromHTML, initExistingOdometers, initGlobalOptionsDeferred, isBrowser, now, removeClass, round, safeCancelRaf, safeRaf, trigger } from "../utils/utilities"
 
 export class LightOdometer {
-  static options: LightOdometerGlobalOptions = (typeof window !== "undefined"
-    ? (window.odometerOptions ?? {})
-    : {})
+  static options: LightOdometerGlobalOptions = typeof window !== "undefined" ? (window.odometerOptions ?? {}) : {}
 
   #isAnimating: boolean = false
   options: LightOdometerOptions
@@ -49,7 +17,8 @@ export class LightOdometer {
   transitionEndBound: boolean = false
   destroyed: boolean = false
   format: FormatObject = {
-    repeating: "", precision: 0,
+    repeating: "",
+    precision: 0,
   }
 
   /** Readonly flag indicating whether this instance is currently animating */
@@ -62,7 +31,6 @@ export class LightOdometer {
   ribbons: Record<number, HTMLElement> = {}
   #rafId?: number
   #countRafId?: number
-  #msPerFrame!: number
   #countMsPerFrame!: number
   #onTransitionEnd?: (ev: TransitionEvent) => void
   #run: number = 0
@@ -101,7 +69,7 @@ export class LightOdometer {
       throw new RangeError("LightOdometer: Duration must be between 0 and 2147483547 milliseconds")
     }
 
-    for (const rate of [ options.framerate ?? FRAMERATE, options.countFramerate ?? COUNT_FRAMERATE ]) {
+    for (const rate of [options.framerate ?? FRAMERATE, options.countFramerate ?? COUNT_FRAMERATE]) {
       if (!Number.isFinite(rate) || rate <= 0) {
         throw new RangeError("LightOdometer: Framerates must be finite and positive")
       }
@@ -116,9 +84,11 @@ export class LightOdometer {
 
   #syncTiming(): void {
     this.options.duration ??= DURATION
-    this.#msPerFrame = 1000 / (this.options.framerate ?? FRAMERATE)
+    // FPS budgets the next ribbon, the CSS transition always runs for the requested milliseconds
+    const frames = (this.options.duration * (this.options.framerate ?? FRAMERATE)) / 1000
+
     this.#countMsPerFrame = 1000 / (this.options.countFramerate ?? COUNT_FRAMERATE)
-    this.MAX_VALUES = Math.max(2, Math.min(this.options.maxValues ?? 32, Math.floor(this.options.duration / this.#msPerFrame / FRAMES_PER_VALUE) + 1))
+    this.MAX_VALUES = Math.max(2, Math.min(this.options.maxValues ?? 32, Math.floor(frames / FRAMES_PER_VALUE) + 1))
 
     if (isBrowser() && !this.#isAnimating) {
       this.el.style.setProperty("--odometer-duration", `${this.options.duration}ms`)
@@ -158,7 +128,12 @@ export class LightOdometer {
     const completedRun = this.#run
 
     trigger(this.el, "odometerdone", {
-      id: options.id, el: this.el, instance: this, value, oldValue, options,
+      id: options.id,
+      el: this.el,
+      instance: this,
+      value,
+      oldValue,
+      options,
     })
 
     if (disconnect && completedRun === this.#run) {
@@ -184,7 +159,8 @@ export class LightOdometer {
    */
   constructor(options: LightOdometerOptions) {
     this.options = {
-      ...LightOdometer.options, ...options,
+      ...LightOdometer.options,
+      ...options,
     }
     this.el = options.el
     this.#validateOptions(this.options)
@@ -213,7 +189,7 @@ export class LightOdometer {
     }
 
     try {
-      const WRAPPED_PROPS = [ "innerHTML", "innerText", "textContent" ] as const
+      const WRAPPED_PROPS = ["innerHTML", "innerText", "textContent"] as const
 
       for (const property of WRAPPED_PROPS) {
         const descriptor = Object.getOwnPropertyDescriptor(this.el, property)
@@ -229,7 +205,7 @@ export class LightOdometer {
             }
           },
           set: (val: string) => {
-            return this.update(val)
+            this.update(val)
           },
         })
         this.#wrappedProperties.set(property, descriptor)
@@ -339,14 +315,11 @@ export class LightOdometer {
 
     this.transitionEndBound = true
     this.#onTransitionEnd = (event) => {
-      if (this.#rafId != null || this.isSpinning || event.propertyName !== "transform" || !(event.target instanceof HTMLElement) || !Object.values(this.ribbons)
-        .includes(event.target)) {
+      if (this.#rafId != null || this.isSpinning || event.propertyName !== "transform" || !(event.target instanceof HTMLElement) || !Object.values(this.ribbons).includes(event.target)) {
         return
       }
 
-      const running = Object.values(this.ribbons)
-        .some((ribbon) => ribbon.getAnimations()
-          .some((animation) => animation.playState === "running" || animation.pending))
+      const running = Object.values(this.ribbons).some((ribbon) => ribbon.getAnimations().some((animation) => animation.playState === "running" || animation.pending))
 
       if (!running) {
         this.#finish(this.#run)
@@ -385,7 +358,9 @@ export class LightOdometer {
     }
 
     this.format = {
-      repeating, radix, precision,
+      repeating,
+      radix,
+      precision,
     }
   }
 
@@ -429,9 +404,8 @@ export class LightOdometer {
     if (this.options.formatFunction) {
       const valueString = this.options.formatFunction(value)
 
-      for (const valueDigit of valueString.split("")
-        .toReversed()) {
-        if ((/\d/).test(valueDigit)) {
+      for (const valueDigit of valueString.split("").toReversed()) {
+        if (/\d/.test(valueDigit)) {
           const digit = this.renderDigit()
 
           const valEl = digit.querySelector<HTMLElement>(".odometer-value")!
@@ -449,8 +423,7 @@ export class LightOdometer {
       const valueString = this.preservePrecision(value)
       let wholePart = !this.format.precision
 
-      for (const digit of valueString.split("")
-        .toReversed()) {
+      for (const digit of valueString.split("").toReversed()) {
         if (digit === ".") {
           wholePart = true
         }
@@ -487,9 +460,7 @@ export class LightOdometer {
       return this.value
     }
 
-    const oldValue = this.#isAnimating && this.options.animation === "count"
-      ? this.#displayValue
-      : this.value
+    const oldValue = this.#isAnimating && this.options.animation === "count" ? this.#displayValue : this.value
 
     this.#cancelAnimation()
     this.value = newValue
@@ -504,7 +475,12 @@ export class LightOdometer {
     const run = this.#run
 
     trigger(this.el, "odometerstart", {
-      id: this.options.id, el: this.el, instance: this, value: newValue, oldValue, options: this.getOptions(),
+      id: this.options.id,
+      el: this.el,
+      instance: this,
+      value: newValue,
+      oldValue,
+      options: this.getOptions(),
     })
 
     if (run !== this.#run || this.destroyed) {
@@ -519,9 +495,7 @@ export class LightOdometer {
 
     removeClass(this.el, "odometer-animating-up odometer-animating-down odometer-animating")
     this.el.style.setProperty("--odometer-duration", `${this.#animationDuration}ms`)
-    addClass(this.el, newValue > oldValue
-      ? "odometer-animating-up"
-      : "odometer-animating-down")
+    addClass(this.el, newValue > oldValue ? "odometer-animating-up" : "odometer-animating-down")
     this.stopWatchingMutations()
     this.animate(newValue, oldValue)
     this.startWatchingMutations()
@@ -534,16 +508,15 @@ export class LightOdometer {
           return
         }
 
-        // Establish the initial transform once, then start every ribbon together.
-        void this.el.offsetHeight
+        // Establish the initial transform once, then start every ribbon together
+        this.el.getBoundingClientRect()
         addClass(this.el, "odometer-animating")
         const animations = Object.values(this.ribbons)
           .flatMap((ribbon) => ribbon.getAnimations?.() ?? [])
           .filter((animation) => animation instanceof CSSTransition && animation.transitionProperty === "transform")
 
         if (animations.length) {
-          void Promise.allSettled(animations.map((animation) => animation.finished))
-            .then(() => this.#finish(run))
+          void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => this.#finish(run))
         } else {
           // Hidden elements or styles without transitions complete immediately.
           this.#finish(run)
@@ -562,7 +535,7 @@ export class LightOdometer {
   renderDigit(): HTMLElement {
     const digit = this.#digitPool[this.digits.length] ?? createFromHTML(DIGIT_HTML)
     const ribbon = digit.querySelector<HTMLElement>(".odometer-ribbon-inner")!
-    const value = ribbon.firstElementChild ?? document.createElement("div")
+    const value = ribbon.lastElementChild ?? document.createElement("div")
 
     value.className = "odometer-value"
     value.textContent = ""
@@ -593,11 +566,7 @@ export class LightOdometer {
    * @param {string} [extraClasses] - Additional CSS classes to apply to the spacer element.
    * @returns {HTMLElement} The inserted spacer element.
    */
-  addSpacer(
-    chr: string,
-    before?: HTMLElement | null,
-    extraClasses?: string,
-  ): HTMLElement {
+  addSpacer(chr: string, before?: HTMLElement | null, extraClasses?: string): HTMLElement {
     const spacer = createFromHTML(FORMAT_MARK_HTML)
 
     spacer.textContent = chr
@@ -625,11 +594,7 @@ export class LightOdometer {
     }
 
     if (value === ".") {
-      return this.addSpacer(
-        this.format.radix ?? ".",
-        null,
-        "odometer-radix-mark",
-      )
+      return this.addSpacer(this.format.radix ?? ".", null, "odometer-radix-mark")
     }
 
     if (repeating) {
@@ -651,10 +616,7 @@ export class LightOdometer {
           continue
         }
 
-        this.format.repeating = this.format.repeating.substring(
-          0,
-          this.format.repeating.length - 1,
-        )
+        this.format.repeating = this.format.repeating.substring(0, this.format.repeating.length - 1)
 
         if (chr === "d") {
           break
@@ -669,7 +631,7 @@ export class LightOdometer {
     const valEl = digit.querySelector<HTMLElement>(".odometer-value")!
 
     valEl.textContent = value
-  // In static (non-animated) state, ensure value element has both markers
+    // In static (non-animated) state, ensure value element has both markers
     addClass(valEl, "odometer-first-value odometer-last-value")
     this.digits.push(digit)
 
@@ -723,7 +685,7 @@ export class LightOdometer {
 
       if (timestamp - last >= interval) {
         last = timestamp
-        const value = round(oldValue + ((newValue - oldValue) * elapsed / duration), this.format.precision)
+        const value = round(oldValue + ((newValue - oldValue) * elapsed) / duration, this.format.precision)
 
         if (value !== displayed) {
           displayed = value
@@ -751,8 +713,7 @@ export class LightOdometer {
 
     const max = Math.max(...values)
 
-    return Math.max(1, Math.trunc(max)
-      .toString().length)
+    return Math.max(1, Math.trunc(max).toString().length)
   }
 
   /**
@@ -771,9 +732,7 @@ export class LightOdometer {
       const parts = parser.exec(valueStr)
       const fractionalPart = parts?.[1] ?? ""
 
-      values[i] = parts
-        ? fractionalPart.length
-        : 0
+      values[i] = parts ? fractionalPart.length : 0
     }
 
     return Math.max(...values)
@@ -801,13 +760,38 @@ export class LightOdometer {
    */
   createRange(start: number, end: number, inclusive: boolean): number[] {
     const isAscending = start < end
-    const length = Math.abs(end - start) + (inclusive
-      ? 1
-      : 0)
+    const length = Math.abs(end - start) + (inclusive ? 1 : 0)
 
-    return Array.from({ length }, (_, i) => (isAscending
-      ? start + i
-      : start - i))
+    return Array.from({ length }, (_, i) => (isAscending ? start + i : start - i))
+  }
+
+  #renderRibbon(ribbon: HTMLElement, sequence: number[], limit: number): void {
+    // At small caps, stack rows in one text block and keep the final row separate for the CSS transform
+    const rows = sequence.length > limit ? [sequence.slice(0, -1).join("\n"), sequence.at(-1)!] : sequence
+    const values = document.createDocumentFragment()
+
+    for (const [index, row] of rows.entries()) {
+      const value = document.createElement("div")
+
+      value.className = "odometer-value"
+      value.textContent = String(row)
+
+      if (typeof row === "string") {
+        value.style.whiteSpace = "pre"
+      }
+
+      if (index === 0) {
+        value.classList.add("odometer-first-value")
+      }
+
+      if (index === rows.length - 1) {
+        value.classList.add("odometer-last-value")
+      }
+
+      values.appendChild(value)
+    }
+
+    ribbon.replaceChildren(values)
   }
 
   /**
@@ -826,59 +810,17 @@ export class LightOdometer {
     const scaledNew = Math.round(newValue * scale)
     const scaledOld = Math.round(oldValue * scale)
     const digitCount = Math.max(fractionalCount + 1, this.getDigitCount(scaledOld, scaledNew))
-    const digits: number[][] = []
+    const digits = createDigitRolls(scaledOld, scaledNew, digitCount, this.MAX_VALUES)
 
     this.bindTransitionEnd()
-
-    for (let i = 0; i < digitCount; i++) {
-      const power = Math.pow(10, digitCount - i - 1)
-      const start = truncate(scaledOld / power)
-      const end = truncate(scaledNew / power)
-      const distance = end - start
-      // Later columns may move faster, but never exceed the configured cap.
-      const limit = Math.max(2, Math.floor(this.MAX_VALUES * (0.5 + ((i + 1) / digitCount / 2))))
-      const count = Math.min(Math.abs(distance) + 1, limit)
-      const frames = Array.from({ length: count }, (_, index) => {
-        const value = index === count - 1
-          ? end
-          : Math.round(start + (distance * index / (count - 1)))
-
-        return Math.abs(value % 10)
-      })
-
-      digits.push(frames)
-    }
-
     this.resetDigits()
 
-    for (let i = digits.length - 1; i >= 0; i--) {
-      const frames = digits[i]!
-      const digit = this.addDigit(" ", digits.length - i - 1 >= fractionalCount)
+    for (let i = 0; i < digitCount; i++) {
+      const digit = this.addDigit(" ", i >= fractionalCount)
       const ribbon = digit.querySelector<HTMLElement>(".odometer-ribbon-inner")!
-      const values = document.createDocumentFragment()
-      const sequence = newValue < oldValue
-        ? frames.toReversed()
-        : frames
 
-      for (let j = 0; j < sequence.length; j++) {
-        const value = document.createElement("div")
-
-        value.className = "odometer-value"
-        value.textContent = String(sequence[j])
-
-        if (j === 0) {
-          value.classList.add("odometer-first-value")
-        }
-
-        if (j === sequence.length - 1) {
-          value.classList.add("odometer-last-value")
-        }
-
-        values.appendChild(value)
-      }
-
-      ribbon.replaceChildren(values)
-      this.ribbons[digits.length - i - 1] = ribbon
+      this.#renderRibbon(ribbon, digits[digitCount - i - 1]!, this.MAX_VALUES)
+      this.ribbons[i] = ribbon
     }
 
     if (newValue < 0) {
@@ -921,24 +863,7 @@ export class LightOdometer {
       this.ribbons[i] = ribbon
 
       if (!this.#reducedMotion() && (this.options.duration ?? DURATION) > 0) {
-        const values = document.createDocumentFragment()
-
-        for (let j = 0; j <= 10; j++) {
-          const value = document.createElement("div")
-
-          value.className = "odometer-value"
-          value.textContent = String(j % 10)
-
-          if (j === 0) {
-            value.classList.add("odometer-first-value")
-          } else if (j === 10) {
-            value.classList.add("odometer-last-value")
-          }
-
-          values.appendChild(value)
-        }
-
-        ribbon.replaceChildren(values)
+        this.#renderRibbon(ribbon, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0], 11)
       }
     }
 
@@ -949,22 +874,27 @@ export class LightOdometer {
     const run = this.#run
 
     trigger(this.el, "odometerstart", {
-      id: this.options.id, el: this.el, instance: this, value: this.value, options: this.getOptions(),
+      id: this.options.id,
+      el: this.el,
+      instance: this,
+      value: this.value,
+      options: this.getOptions(),
     })
 
     if (run !== this.#run || this.destroyed || !this.#isAnimating) {
       return
     }
 
-    for (const [ index, ribbon ] of Object.entries(this.ribbons)) {
-      const duration = (this.options.duration ?? DURATION) / (1 + (Number(index) * 0.1))
+    for (const [index, ribbon] of Object.entries(this.ribbons)) {
+      const duration = (this.options.duration ?? DURATION) / (1 + Number(index) * 0.1)
 
-      this.#spinAnimations.push(ribbon.animate([
-        { transform: "translateY(0)" },
-        { transform: "translateY(-100%)" },
-      ], {
-        duration, iterations: Infinity, easing: "linear",
-      }))
+      this.#spinAnimations.push(
+        ribbon.animate([{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], {
+          duration,
+          iterations: Infinity,
+          easing: "linear",
+        }),
+      )
     }
   }
 
@@ -982,10 +912,11 @@ export class LightOdometer {
 
     return Array.from(
       elements,
-      (el) => (el.odometer = new LightOdometer({
-        el,
-        value: el.innerText ?? el.textContent,
-      })),
+      (el) =>
+        (el.odometer = new LightOdometer({
+          el,
+          value: el.innerText ?? el.textContent,
+        })),
     )
   }
 
@@ -999,17 +930,16 @@ export class LightOdometer {
       return
     }
 
-    const {
-      el: _el, ...changes
-    } = newOptions
+    const { el: _el, ...changes } = newOptions
     const previousOptions = this.options
     const previousFormat = this.format
     const options = {
-      ...this.options, ...changes,
+      ...this.options,
+      ...changes,
     }
     const hasValueChange = Object.prototype.hasOwnProperty.call(changes, "value")
-    const hadFormatChange = Object.prototype.hasOwnProperty.call(changes, "format")
-      || Object.prototype.hasOwnProperty.call(changes, "formatFunction")
+    const hadFormatChange = Object.prototype.hasOwnProperty.call(changes, "format") || Object.prototype.hasOwnProperty.call(changes, "formatFunction")
+    const needsRender = hadFormatChange || Object.prototype.hasOwnProperty.call(changes, "onRender")
     let currentValue: number
     let requestedValue: number
 
@@ -1019,9 +949,7 @@ export class LightOdometer {
     try {
       this.resetFormat()
       currentValue = this.cleanValue(this.value)
-      requestedValue = hasValueChange
-        ? this.cleanValue(options.value ?? 0)
-        : currentValue
+      requestedValue = hasValueChange ? this.cleanValue(options.value ?? 0) : currentValue
     } catch (error) {
       this.options = previousOptions
       this.format = previousFormat
@@ -1041,10 +969,12 @@ export class LightOdometer {
 
       this.update(requestedValue)
     } else if (this.isSpinning) {
-      this.spin(this.#spinDigits)
+      if (needsRender || options.duration !== previousOptions.duration || options.respectReducedMotion !== previousOptions.respectReducedMotion) {
+        this.spin(this.#spinDigits)
+      }
     } else if (this.#isAnimating && (hadFormatChange || this.#reducedMotion())) {
       this.#finish(this.#run)
-    } else if (hadFormatChange || Object.prototype.hasOwnProperty.call(changes, "onRender")) {
+    } else if (needsRender) {
       this.render()
     }
   }
@@ -1074,8 +1004,7 @@ export class LightOdometer {
 
   /** Unsubscribe from odometer events for this instance */
   off(event: LightOdometerEventName, handler: EventListener): void {
-    this.#handlers.get(event)
-      ?.delete(handler)
+    this.#handlers.get(event)?.delete(handler)
     this.el.removeEventListener(event, handler)
   }
 
@@ -1150,7 +1079,7 @@ export class LightOdometer {
 
     this.destroyed = true
 
-    for (const [ property, descriptor ] of this.#wrappedProperties) {
+    for (const [property, descriptor] of this.#wrappedProperties) {
       if (descriptor) {
         Object.defineProperty(this.el, property, descriptor)
       } else {
@@ -1160,7 +1089,7 @@ export class LightOdometer {
 
     this.#wrappedProperties.clear()
 
-    for (const [ event, handlers ] of this.#handlers) {
+    for (const [event, handlers] of this.#handlers) {
       for (const handler of handlers) {
         this.el.removeEventListener(event, handler)
       }
@@ -1178,9 +1107,7 @@ export class LightOdometer {
    * @returns {string} A JSON-parseable string representation of the current odometer state.
    */
   toString(): string {
-    const {
-      el, ...options
-    } = { ...this.getOptions() }
+    const { el, ...options } = { ...this.getOptions() }
     const snapshot = {
       id: this.options.id,
       value: this.value,

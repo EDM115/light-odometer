@@ -63,7 +63,9 @@ function addClass(el: HTMLElement, name: string): string {
  */
 function trigger(el: HTMLElement, name: string, detail?: LightOdometerEventDetail): void {
   const evt = new CustomEvent(name, {
-    bubbles: true, cancelable: true, detail,
+    bubbles: true,
+    cancelable: true,
+    detail,
   })
 
   el.dispatchEvent(evt)
@@ -100,22 +102,6 @@ function round(val: number, precision?: number): number {
   const scale = Math.pow(10, precision)
 
   return Math.round(val * scale) / scale
-}
-
-/**
- * Truncates a number by removing its fractional part.
- * For positive numbers, it behaves like `Math.floor`.
- * For negative numbers, it behaves like `Math.ceil`.
- * @param {number} val - The number to truncate.
- * @returns {number} The truncated number.
- */
-function truncate(val: number): number {
-  // | 0 fails on numbers greater than 2^32
-  if (val < 0) {
-    return Math.ceil(val)
-  } else {
-    return Math.floor(val)
-  }
 }
 
 /**
@@ -209,19 +195,4 @@ function initExistingOdometers(LightOdometerClass: typeof LightOdometer): void {
   })
 }
 
-export {
-  addClass,
-  createFromHTML,
-  fractionalPart,
-  initExistingOdometers,
-  initGlobalOptionsDeferred,
-  isBrowser,
-  now,
-  onDocumentReady,
-  round,
-  removeClass,
-  safeCancelRaf,
-  safeRaf,
-  trigger,
-  truncate,
-}
+export { addClass, createFromHTML, fractionalPart, initExistingOdometers, initGlobalOptionsDeferred, isBrowser, now, onDocumentReady, round, removeClass, safeCancelRaf, safeRaf, trigger }

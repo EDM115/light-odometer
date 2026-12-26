@@ -25,23 +25,10 @@ const DURATION = 2000
 // What is the fastest we should update values when we are counting up (not using the wheel animation).
 const COUNT_FRAMERATE = 20
 
-// What is the minimum number of frames for each value on the wheel? We won't render more values than could be reasonably seen
+// Budget two frames per digit when adding extra turns
 const FRAMES_PER_VALUE = 2
-
-// If more than one digit is hitting the frame limit, they would all get capped at that limit and appear to be moving at the same rate. This factor adds a boost to subsequent digits to make them appear faster.
-const DIGIT_SPEEDBOOST = 0.5
 
 const MS_PER_FRAME: number = 1000 / FRAMERATE
 const COUNT_MS_PER_FRAME: number = 1000 / COUNT_FRAMERATE
 
-export {
-  COUNT_FRAMERATE,
-  COUNT_MS_PER_FRAME,
-  DIGIT_FORMAT,
-  DIGIT_SPEEDBOOST,
-  DURATION,
-  FORMAT_PARSER,
-  FRAMERATE,
-  FRAMES_PER_VALUE,
-  MS_PER_FRAME,
-}
+export { COUNT_FRAMERATE, COUNT_MS_PER_FRAME, DIGIT_FORMAT, DURATION, FORMAT_PARSER, FRAMERATE, FRAMES_PER_VALUE, MS_PER_FRAME }

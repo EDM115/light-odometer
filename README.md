@@ -102,7 +102,9 @@ For a quick overview in a real-world usage, see https://github.com/EDM115/websit
   ```
 
 ### Animation controls
-`maxValues` caps each slide ribbon at 32 value elements by default (configurable from 2 to 256). `framerate` can lower the sampling density further, it does not throttle CSS animation frames. Digit containers are reused between renders.  
+In `slide` mode, each moving wheel rolls through all ten digits in order and lands on its target. Unchanged leading digits stay still. For example, going from 125 to 132 keeps the 1 in place while the units wheel rolls faster than the tens wheel. Use a smooth CSS timing function on the ribbon transform for continuous motion.  
+`duration` is measured in milliseconds. At 30, 60 or 120 FPS, a 2000 ms slide still takes two seconds. `framerate` helps determine how many extra turns fit in the next slide. Changing it during a slide or continuous spin leaves the current motion uninterrupted.  
+`maxValues` caps each slide ribbon at 32 value elements by default (configurable from 2 to 256). When the element budget is too small for a full roll, the ribbon stacks multiple rows of text in its first element and keeps the final digit separate. Digit containers are reused between renders.  
 Timing changes made with `setOptions()` apply to the next animation. Format changes apply immediately, including when the numeric value stays the same. A new `update()` supersedes the previous animation, only the current animation emits `odometerdone`.  
 `respectReducedMotion` defaults to `true`. Reduced motion and a zero duration render the target immediately while preserving the start/done event order. `disconnect()` cancels work, restores wrapped element properties, removes subscriptions registered with `on()` and leaves a static target. Disconnected instances are terminal, create a new instance to reuse the element.  
 Use `onRender` to decorate the complete digit structure synchronously without a mutation observer. The callback runs on the initial render as well as later renders, keep it limited to decorating the DOM.
@@ -137,5 +139,5 @@ For an accessible integration, expose a separate formatted text value and mark t
 - No more const functions
 - Better TS config and stricter types (no more `any` nor `as`)
 - Use classes private elements
-- Added linting and formatting (OxLint + ESLint Stylistic)
+- Use Oxlint and Oxfmt for linting and formatting, with tsrs for type checking and type-aware lint rules
 - Target ES2023 instead of ES2015

@@ -11,16 +11,11 @@
   ],
   "description": "for personal use only, see EDM115/website",
   "devDependencies": {
-    "@stylistic/eslint-plugin": "~5.10.0",
-    "@typescript-eslint/parser": "~8.69.0",
-    "@typescript/native": "npm:typescript@^7.0.2",
     "edm115-lint": "~0.2.1",
-    "eslint": "~10.10.0",
-    "jiti": "~2.7.0",
-    "oxlint": "~1.81.0",
-    "oxlint-tsgolint": "~7.0.2001",
-    "tsdown": "~0.23.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "oxfmt": "~0.84.0",
+    "oxlint": "~1.99.0",
+    "tsdown": "~0.23.12",
+    "tsrs": "~7.1.0",
     "unplugin-unused": "~0.6.0"
   },
   "exports": {
@@ -54,7 +49,7 @@
   "homepage": "https://github.com/EDM115/light-odometer#readme",
   "license": "MIT",
   "name": "light-odometer",
-  "packageManager": "pnpm@11.26.0",
+  "packageManager": "pnpm@12.31.0",
   "publishConfig": {
     "access": "public"
   },
@@ -64,12 +59,13 @@
   },
   "scripts": {
     "build": "tsdown",
-    "format": "eslint -c eslint.stylistic.config.ts --concurrency=auto --fix .",
+    "format": "oxfmt",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "release": "pnpm publish",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test",
+    "typecheck": "tsrs --noEmit"
   },
   "type": "module",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }
